@@ -111,7 +111,7 @@ dot:
   source: github
   repo: arbourd/dotfiles
 
-  desc: Sets up and maintains a macOS machine from the arbourd dotfiles
+  desc: Env as code
   homepage: https://github.com/arbourd/dotfiles
   conflicts: [graphviz]
   platforms:
