@@ -2,17 +2,17 @@
 class Dot < Formula
   desc "Env as code"
   homepage "https://github.com/arbourd/dotfiles"
-  version "0.1.0"
+  version "0.1.1"
   depends_on :macos
 
   if OS.mac? && Hardware::CPU.arm?
     url "https://github.com/arbourd/dotfiles/releases/download/v#{version}/dot-v#{version}-darwin-arm64.tar.gz"
-    sha256 "2a0699e29189dce4d82abc28e6c328b4d9e94f10f9520fbbff440f5e3927cdd4"
+    sha256 "384e632d62e31acc9896e4930ada80c0e964b57f14f598618d95980e91521edb"
   end
 
   if OS.mac? && Hardware::CPU.intel?
     url "https://github.com/arbourd/dotfiles/releases/download/v#{version}/dot-v#{version}-darwin-amd64.tar.gz"
-    sha256 "b6a40099f656e2f1d6f7bd889afe2beca25bbdf2d96afc261c40a61838c05712"
+    sha256 "55cee40a9a05e460ca0fb3eae75d49ba52ebaac9a8c2254a60edf33544805d16"
   end
 
   conflicts_with "graphviz"
