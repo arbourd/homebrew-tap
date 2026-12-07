@@ -3,6 +3,7 @@ class Trash < Formula
   desc "Safely move items to macOS trash asynchronously"
   homepage "https://github.com/arbourd/trash"
   version "0.4.2"
+  deprecate! date: "2026-12-06", because: "is superseded by the built-in trash command in macOS 15+"
   depends_on :macos
 
   if OS.mac? && Hardware::CPU.arm?

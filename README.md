@@ -9,7 +9,7 @@ A personal collection of formulae and mirrors
 * [git-sync](https://github.com/arbourd/git-sync)
 * [go](https://go.dev/)
 * [opengrep](https://github.com/opengrep/opengrep)
-* [trash](https://github.com/arbourd/trashOS)
+* [trash](https://github.com/arbourd/trashOS) (deprecated)
 
 ## Usage
 

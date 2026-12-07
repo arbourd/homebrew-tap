@@ -1,5 +1,25 @@
 # yaml-language-server: $schema=formulae.schema.json
 # One entry per formula, keyed by formula name. The formulae-update.yml and formula.yml matrices are built from these keys.
+dot:
+  source: github
+  repo: arbourd/dotfiles
+
+  desc: Env as code
+  homepage: https://github.com/arbourd/dotfiles
+  conflicts: [graphviz]
+  platforms:
+    darwin-arm64: dot-v#{version}-darwin-arm64.tar.gz
+    darwin-amd64: dot-v#{version}-darwin-amd64.tar.gz
+
+  install:
+    - bin.install "dot"
+    - bash_completion.install "completions/dot.bash" => "dot"
+    - zsh_completion.install "completions/_dot"
+    - fish_completion.install "completions/dot.fish"
+
+  test: |-
+    assert_match "dot [command]", shell_output("#{bin}/dot --help")
+
 git-get:
   source: github
   repo: arbourd/git-get
@@ -86,79 +106,6 @@ git-sync:
       refute_equal sha, shell_output("git rev-parse HEAD")
     end
 
-trash:
-  source: github
-  repo: arbourd/trash
-
-  desc: Safely move items to macOS trash asynchronously
-  homepage: https://github.com/arbourd/trash
-  conflicts: [macos-trash, trash, trash-cli]
-  platforms:
-    darwin-arm64: trash-v#{version}-darwin-arm64.tar.gz
-    darwin-amd64: trash-v#{version}-darwin-amd64.tar.gz
-
-  install:
-    - bin.install "trash"
-
-  test: |-
-    assert_match "trash, version #{version}", shell_output("#{bin}/trash --version")
-
-    # The brew sandbox forbids writing to the real Trash, so only the error path can run.
-    assert_match "could not be moved to the trash",
-                 shell_output("#{bin}/trash #{testpath}/missing 2>&1", 1)
-
-dot:
-  source: github
-  repo: arbourd/dotfiles
-
-  desc: Env as code
-  homepage: https://github.com/arbourd/dotfiles
-  conflicts: [graphviz]
-  platforms:
-    darwin-arm64: dot-v#{version}-darwin-arm64.tar.gz
-    darwin-amd64: dot-v#{version}-darwin-amd64.tar.gz
-
-  install:
-    - bin.install "dot"
-    - bash_completion.install "completions/dot.bash" => "dot"
-    - zsh_completion.install "completions/_dot"
-    - fish_completion.install "completions/dot.fish"
-
-  test: |-
-    assert_match "dot [command]", shell_output("#{bin}/dot --help")
-
-opengrep:
-  source: github
-  repo: opengrep/opengrep
-
-  desc: Static code analysis engine to find security issues in code
-  homepage: https://github.com/opengrep/opengrep
-  platforms:
-    darwin-arm64: opengrep_osx_arm64
-    darwin-amd64: opengrep_osx_x86
-    linux-amd64: opengrep_linux_x86
-    linux-arm64: opengrep_linux_aarch64
-
-  install:
-    - bin.install Dir["opengrep_*"].first => "opengrep"
-
-  test: |-
-    # opengrep crashes if XDG_CONFIG_HOME (set by brew to testpath/.config) does not exist.
-    (testpath/".config").mkpath
-    assert_match version.to_s, shell_output("#{bin}/opengrep --version")
-
-    (testpath/"rule.yml").write <<~YAML
-      rules:
-        - id: no-eval
-          pattern: eval(...)
-          message: no eval
-          languages: [python]
-          severity: WARNING
-    YAML
-    (testpath/"test.py").write "eval(input())\n"
-    assert_match "1 finding in 1 file",
-                 shell_output("#{bin}/opengrep scan --config rule.yml test.py 2>&1")
-
 go:
   source: go
 
@@ -215,3 +162,35 @@ go:
     with_env(CC: nil, CXX: nil) do
       assert_equal "Hello from cgo!\n", shell_output("#{bin}/go run hello_cgo.go")
     end
+
+opengrep:
+  source: github
+  repo: opengrep/opengrep
+
+  desc: Static code analysis engine to find security issues in code
+  homepage: https://github.com/opengrep/opengrep
+  platforms:
+    darwin-arm64: opengrep_osx_arm64
+    darwin-amd64: opengrep_osx_x86
+    linux-amd64: opengrep_linux_x86
+    linux-arm64: opengrep_linux_aarch64
+
+  install:
+    - bin.install Dir["opengrep_*"].first => "opengrep"
+
+  test: |-
+    # opengrep crashes if XDG_CONFIG_HOME (set by brew to testpath/.config) does not exist.
+    (testpath/".config").mkpath
+    assert_match version.to_s, shell_output("#{bin}/opengrep --version")
+
+    (testpath/"rule.yml").write <<~YAML
+      rules:
+        - id: no-eval
+          pattern: eval(...)
+          message: no eval
+          languages: [python]
+          severity: WARNING
+    YAML
+    (testpath/"test.py").write "eval(input())\n"
+    assert_match "1 finding in 1 file",
+                 shell_output("#{bin}/opengrep scan --config rule.yml test.py 2>&1")
