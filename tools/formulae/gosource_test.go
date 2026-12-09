@@ -9,10 +9,8 @@ import (
 	"testing"
 )
 
-// sha returns a valid sha256 made of the hex digit c.
 func sha(c string) string { return strings.Repeat(c, 64) }
 
-// supportedGoRelease returns a release with one archive for each supported platform.
 func supportedGoRelease() goRelease {
 	return goRelease{
 		Version: "go1.26.2",
@@ -26,7 +24,6 @@ func supportedGoRelease() goRelease {
 }
 
 func TestBuildGoFormula(t *testing.T) {
-	// Unsupported entries are interleaved to check they are filtered out.
 	release := supportedGoRelease()
 	release.Files = append(release.Files,
 		goFile{Filename: "go1.26.2.src.tar.gz", SHA256: sha("f"), Kind: "source"},
@@ -54,18 +51,17 @@ func TestBuildGoFormula(t *testing.T) {
 }
 
 func TestBuildGoFormulaInvalid(t *testing.T) {
-	tests := []struct {
-		name   string
-		mutate func(*goRelease)
-	}{
-		{"version", func(r *goRelease) { r.Version = "go1.26.2\nexit" }},
-		{"sha256 too short", func(r *goRelease) { r.Files[0].SHA256 = "aaa" }},
-		{"sha256 not hex", func(r *goRelease) { r.Files[0].SHA256 = sha("z") }},
+	tests := map[string]func(*goRelease){
+		"version":          func(r *goRelease) { r.Version = "go1.26.2\nexit" },
+		"missing platform": func(r *goRelease) { r.Files = r.Files[:len(r.Files)-1] },
+		"not archive":      func(r *goRelease) { r.Files[0].Kind = "source" },
+		"sha256 too short": func(r *goRelease) { r.Files[0].SHA256 = "aaa" },
+		"sha256 not hex":   func(r *goRelease) { r.Files[0].SHA256 = sha("z") },
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for name, mutate := range tests {
+		t.Run(name, func(t *testing.T) {
 			release := supportedGoRelease()
-			tt.mutate(&release)
+			mutate(&release)
 			if _, err := buildGoFormula("go", specs["go"], release); err == nil {
 				t.Error("buildGoFormula() error = nil, want validation error")
 			}
@@ -73,34 +69,13 @@ func TestBuildGoFormulaInvalid(t *testing.T) {
 	}
 }
 
-func TestBuildGoFormulaMissingPlatform(t *testing.T) {
-	release := supportedGoRelease()
-	release.Files = release.Files[:len(release.Files)-1]
-
-	if _, err := buildGoFormula("go", specs["go"], release); err == nil {
-		t.Error("buildGoFormula() error = nil, want error for missing platform")
-	}
-}
-
-func TestBuildGoFormulaNotArchive(t *testing.T) {
-	// A file with the right name but another kind (such as source) is not an archive.
-	release := supportedGoRelease()
-	release.Files[0].Kind = "source"
-
-	if _, err := buildGoFormula("go", specs["go"], release); err == nil {
-		t.Error("buildGoFormula() error = nil, want error for non-archive file")
-	}
-}
-
-func TestFetchReleases(t *testing.T) {
-	old := retryDelay
-	retryDelay = 0
-	t.Cleanup(func() { retryDelay = old })
+func TestFetchGoReleases(t *testing.T) {
+	noRetryDelay(t)
 	const body = `[{"version":"go1.26.2","files":[{"filename":"go1.26.2.linux-amd64.tar.gz","sha256":"ccc","kind":"archive"}]}]`
 
 	tests := []struct {
 		name         string
-		responses    []int // status per request; the last one repeats
+		responses    []int // The last status repeats.
 		body         string
 		wantRequests int
 		wantErr      bool

@@ -3,13 +3,13 @@ name: go
 on:
   pull_request:
     paths:
-      - .github/workflows/go-build.yml
+      - .github/workflows/tools.yml
       - .github/workflows/formulae-update.yml
       - go.*
       - tools/formulae/**
   push:
     paths:
-      - .github/workflows/go-build.yml
+      - .github/workflows/tools.yml
       - .github/workflows/formulae-update.yml
       - go.*
       - tools/formulae/**
@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -5,7 +5,7 @@ on:
     paths:
       - .github/workflows/formula.yml
       - Formula/*.rb
-      - tools/formulae/**
+      - tools/formulae/*.go
       - go.*
   push:
     branches:
@@ -32,19 +32,31 @@ jobs:
           cache: false
           go-version-file: go.mod
 
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: changes
+        if: github.event_name == 'pull_request'
+        with:
+          token: ''
+          list-files: json
+          filters: |
+            full_suite:
+              - '.github/workflows/formula.yml'
+              - 'tools/formulae/*.go'
+              - 'go.*'
+            formulae:
+              - added|modified: 'Formula/*.rb'
+
       - id: formulae
         shell: bash
-        # On PRs, test only changed files unless the workflow or generator changed.
+        env:
+          FULL_SUITE: ${{ steps.changes.outputs.full_suite }}
+          CHANGED_FORMULAE: ${{ steps.changes.outputs.formulae_files }}
         run: |
-          files=$(ls Formula/*.rb)
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            changed=$(git diff --name-only HEAD^1 HEAD)
-            if ! grep -qE '^(go\.|tools/formulae/|\.github/workflows/formula\.yml)' <<<"$changed"; then
-              files=$(git diff --name-only --diff-filter=d HEAD^1 HEAD -- 'Formula/*.rb')
-            fi
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && "$FULL_SUITE" != true ]]; then
+            matrix=$(go run ./tools/formulae --matrix-files "$CHANGED_FORMULAE")
+          else
+            matrix=$(go run ./tools/formulae --matrix)
           fi
-          names=$(echo "$files" | jq -Rnc '[inputs | select(. != "") | sub(".*/"; "") | sub("\\.rb$"; "")]')
-          matrix=$(go run ./tools/formulae --matrix | jq -c --argjson names "$names" 'map(select(.formula | IN($names[])))')
           echo "formulae=$matrix" >> "$GITHUB_OUTPUT"
 
   test:
