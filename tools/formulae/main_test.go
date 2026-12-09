@@ -388,3 +388,38 @@ func TestMatrix(t *testing.T) {
 		t.Errorf("matrix = %v, want %v", got, want)
 	}
 }
+
+func TestMatrixSelection(t *testing.T) {
+	for _, selection := range [][]string{
+		{"git-get", "unregistered", "git-get"},
+		{"unregistered"},
+	} {
+		want := []testJob{}
+		for _, job := range matrix() {
+			if slices.Contains(selection, job.Formula) {
+				want = append(want, job)
+			}
+		}
+		if got := matrix(selection...); !reflect.DeepEqual(got, want) {
+			t.Errorf("matrix(%v) = %v, want %v", selection, got, want)
+		}
+	}
+}
+
+func TestMatrixFiles(t *testing.T) {
+	for _, tt := range []struct {
+		files string
+		want  []testJob
+	}{
+		{`["Formula/git-get.rb","Formula/trash.rb"]`, matrix("git-get")},
+		{`[]`, []testJob{}},
+	} {
+		got, err := matrixFiles(tt.files)
+		if err != nil || !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("matrixFiles(%s) = %v, %v; want %v", tt.files, got, err, tt.want)
+		}
+	}
+	if _, err := matrixFiles("invalid JSON"); err == nil {
+		t.Error("matrixFiles accepted invalid JSON")
+	}
+}

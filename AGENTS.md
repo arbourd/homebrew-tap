@@ -59,13 +59,13 @@ Personal Homebrew tap: generated formulae in `Formula/`, hand-written casks in `
 ## Workflows
 
 - `formulae-update.yml` and `cask-bump.yml` open bump PRs; `formula.yml` and `cask.yml` test them;
-  `go-build.yml` tests the generator.
+  `tools.yml` tests the generator.
 - On PRs, `formula.yml` and `cask.yml` test only the changed `Formula/*.rb` / `Casks/*.rb`. Pushes to main,
   manual runs, and PRs that change the workflow itself (for `formula.yml`, also `go.*` or
-  `tools/formulae/**`) test everything. A `Formula/*.rb` without a registry entry is intentionally untested.
-- Their `list` steps keep `shell: bash` (the default shell lacks `pipefail`, so a failed generator call
-  would skip the tests silently) and diff against `HEAD^1`, which needs the default PR merge checkout with
-  `fetch-depth: 2`.
+  `tools/formulae/*.go`) test everything. A `Formula/*.rb` without a registry entry is intentionally untested.
+- Keep `formula.yml`'s PR trigger paths in sync with its `paths-filter` rules. The empty token makes the
+  filter compare the PR base SHA with the local merge commit. Keep `fetch-depth: 2` for the base commit.
+- The cask `list` step uses `shell: bash` for `pipefail` and `fetch-depth: 2` to diff against `HEAD^1`.
 - `formulae-update.yml` skips PR creation on `pull_request` events, so editing it only dry-runs it.
   `cask-bump.yml` has no `pull_request` trigger: test edits with `workflow_dispatch` on a branch; the PR it
   opens is based on that branch, so its diff includes your edits.

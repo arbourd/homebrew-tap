@@ -5,7 +5,8 @@
 //
 //	formulae <name>                    print the formula for <name>
 //	formulae --list                    print every name as a JSON array
-//	formulae --matrix                  print the CI formula and runner pairs as a JSON array
+//	formulae --matrix [name ...]       print CI formula and runner pairs as JSON (all if no names)
+//	formulae --matrix-files <json>    print CI jobs for a JSON array of formula file paths
 //	formulae --notes <name> <version>  print the release notes URL for <version>
 package main
 
@@ -19,6 +20,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -237,8 +239,15 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "--list":
 		printJSON(names())
 		return
-	case len(os.Args) == 2 && os.Args[1] == "--matrix":
-		printJSON(matrix())
+	case len(os.Args) >= 2 && os.Args[1] == "--matrix":
+		printJSON(matrix(os.Args[2:]...))
+		return
+	case len(os.Args) == 3 && os.Args[1] == "--matrix-files":
+		jobs, err := matrixFiles(os.Args[2])
+		if err != nil {
+			log.Fatal(err)
+		}
+		printJSON(jobs)
 		return
 	case len(os.Args) == 4 && os.Args[1] == "--notes":
 		spec, err := lookup(os.Args[2])
@@ -248,7 +257,7 @@ func main() {
 		fmt.Println(strings.ReplaceAll(spec.ReleaseNotes, "#{version}", os.Args[3]))
 		return
 	case len(os.Args) != 2:
-		log.Fatalf("usage: formulae <name> | --list | --matrix | --notes <name> <version>; names: %s", strings.Join(names(), ", "))
+		log.Fatalf("usage: formulae <name> | --list | --matrix [name ...] | --matrix-files <json> | --notes <name> <version>; names: %s", strings.Join(names(), ", "))
 	}
 
 	name := os.Args[1]
@@ -283,15 +292,33 @@ type testJob struct {
 	OS      string `json:"os"`
 }
 
-// matrix lists every testJob.
-func matrix() []testJob {
+// matrix lists test jobs for the selected registry entries, or all entries if none were selected.
+func matrix(selected ...string) []testJob {
 	jobs := []testJob{}
 	for _, name := range names() {
+		if len(selected) > 0 && !slices.Contains(selected, name) {
+			continue
+		}
 		for _, runner := range specs[name].runners() {
 			jobs = append(jobs, testJob{name, runner})
 		}
 	}
 	return jobs
+}
+
+func matrixFiles(input string) ([]testJob, error) {
+	var files []string
+	if err := json.Unmarshal([]byte(input), &files); err != nil {
+		return nil, fmt.Errorf("invalid formula file list: %w", err)
+	}
+	if len(files) == 0 {
+		return []testJob{}, nil
+	}
+	selected := make([]string, 0, len(files))
+	for _, file := range files {
+		selected = append(selected, strings.TrimSuffix(path.Base(file), ".rb"))
+	}
+	return matrix(selected...), nil
 }
 
 func printJSON(v any) {
