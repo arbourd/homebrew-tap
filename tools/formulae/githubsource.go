@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// The tag is written into the formula and the PR, so reject anything unexpected.
+// Versions go into the formula and the bump PR.
 var versionRe = regexp.MustCompile(`^[0-9]+\.[0-9]+(\.[0-9]+)?$`)
 
 type Asset struct {
@@ -22,14 +22,12 @@ type Release struct {
 	Assets []Asset `json:"assets"`
 }
 
-// fetchRelease retrieves the latest release from url, trying up to maxAttempts times.
 func fetchRelease(url string) (Release, error) {
-	return getJSON[Release](url, func(req *http.Request) {
-		req.Header.Set("Accept", "application/vnd.github+json")
-		if token := os.Getenv("GITHUB_TOKEN"); token != "" {
-			req.Header.Set("Authorization", "Bearer "+token)
-		}
-	})
+	header := http.Header{"Accept": {"application/vnd.github+json"}}
+	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
+		header.Set("Authorization", "Bearer "+token)
+	}
+	return getJSON[Release](url, header)
 }
 
 func buildFormula(name string, spec Spec, r Release) (Formula, error) {
@@ -38,7 +36,7 @@ func buildFormula(name string, spec Spec, r Release) (Formula, error) {
 	if !ok || !versionRe.MatchString(version) {
 		return Formula{}, fmt.Errorf("invalid tag %q, want %sX.Y.Z", r.Tag, prefix)
 	}
-	formula := Formula{Spec: spec, Name: name, Class: class(name), Version: version}
+	formula := Formula{Spec: spec, Class: class(name), Version: version}
 
 	var problems []string
 	for _, p := range platforms {
@@ -54,7 +52,7 @@ func buildFormula(name string, spec Spec, r Release) (Formula, error) {
 			continue
 		}
 		a := r.Assets[i]
-		// digest is only set on assets uploaded since mid-2025.
+		// Older GitHub release assets may lack digests.
 		sha, ok := strings.CutPrefix(a.Digest, "sha256:")
 		if !ok || !sha256Re.MatchString(sha) {
 			problems = append(problems, asset+" has no valid sha256 digest")

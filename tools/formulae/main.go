@@ -1,12 +1,11 @@
-// Command formulae prints Homebrew formulae for the projects in formulae.yaml, built from each
-// project's latest release (GitHub, or go.dev for `source: go`).
+// Command formulae generates Homebrew formulae from the latest releases of projects in formulae.yaml.
 //
 // Usage:
 //
 //	formulae <name>                    print the formula for <name>
 //	formulae --list                    print every name as a JSON array
-//	formulae --matrix [name ...]       print CI formula and runner pairs as JSON (all if no names)
-//	formulae --matrix-files <json>    print CI jobs for a JSON array of formula file paths
+//	formulae --matrix                  print the CI formula and runner pairs as a JSON array
+//	formulae --matrix-files <json>     print the CI pairs for a JSON array of formula file paths
 //	formulae --notes <name> <version>  print the release notes URL for <version>
 package main
 
@@ -30,21 +29,18 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Spec describes a formula. Releases come from GitHub (`source: github`), with each supported
-// platform's asset named in Platforms. Source "go" reads go.dev instead, with Platforms naming
-// go.dev files.
+// Spec is a formula entry in formulae.yaml.
 type Spec struct {
 	Source   string `yaml:"source"`
 	Repo     string `yaml:"repo"`
 	Desc     string `yaml:"desc"`
 	Homepage string `yaml:"homepage"`
-	// TagPrefix is what precedes the version in release tags; unset means "v", "" means none.
+	// TagPrefix defaults to "v". An empty string means bare tags.
 	TagPrefix *string `yaml:"tag_prefix"`
-	// ReleaseNotes is the PR body link; `#{version}` is replaced by the version.
+	// ReleaseNotes is the PR link template and must contain #{version}.
 	ReleaseNotes string   `yaml:"release_notes"`
 	Conflicts    []string `yaml:"conflicts"`
-	// Platforms maps a platform suffix (e.g. darwin-arm64) to its release asset (or go.dev
-	// file) name, with `#{version}`. A platform is supported if and only if it is listed.
+	// Platforms maps supported OS/arch keys such as darwin-arm64 to filenames that may contain #{version}.
 	Platforms map[string]string `yaml:"platforms"`
 	Install   []string          `yaml:"install"`
 	Test      string            `yaml:"test"`
@@ -57,14 +53,14 @@ func (s Spec) tagPrefix() string {
 	return *s.TagPrefix
 }
 
-// Platform is one release target. Suffix is the `<os>-<arch>` key used in `platforms`.
+// Platform is a release target keyed by OS and architecture.
 type Platform struct {
 	Suffix    string
-	Condition string // Homebrew condition that selects the platform
+	Condition string
 	Mac       bool
 }
 
-// platforms is ordered so the macOS entries come first in the formula.
+// This order determines the order of download blocks in the formula.
 var platforms = []Platform{
 	{"darwin-arm64", "OS.mac? && Hardware::CPU.arm?", true},
 	{"darwin-amd64", "OS.mac? && Hardware::CPU.intel?", true},
@@ -80,19 +76,19 @@ type File struct {
 
 type Formula struct {
 	Spec
-	Name    string
 	Class   string
 	Version string
 	Files   []File
 }
 
-// MacOnly reports whether the formula has no Linux file.
 func (f Formula) MacOnly() bool {
 	return !slices.ContainsFunc(f.Files, func(file File) bool { return !file.Platform.Mac })
 }
 
-// archOnly returns the Homebrew arch (arm64 or intel) when the formula has exactly one file for
-// the OS, and "" otherwise.
+func (f Formula) LinuxOnly() bool {
+	return !slices.ContainsFunc(f.Files, func(file File) bool { return file.Platform.Mac })
+}
+
 func (f Formula) archOnly(mac bool) string {
 	var only []File
 	for _, file := range f.Files {
@@ -109,18 +105,12 @@ func (f Formula) archOnly(mac bool) string {
 	return "intel"
 }
 
-// MacArch is the only macOS arch the formula supports, or "" if it supports both or neither.
+// MacArch returns the single supported macOS arch, or "".
 func (f Formula) MacArch() string { return f.archOnly(true) }
 
-// LinuxArch is the only Linux arch the formula supports, or "" if it supports both or neither.
+// LinuxArch returns the single supported Linux arch, or "".
 func (f Formula) LinuxArch() string { return f.archOnly(false) }
 
-// LinuxOnly reports whether the formula has no macOS file.
-func (f Formula) LinuxOnly() bool {
-	return !slices.ContainsFunc(f.Files, func(file File) bool { return file.Platform.Mac })
-}
-
-// runners returns the CI runners for the supported OSes.
 func (s Spec) runners() []string {
 	var mac, linux bool
 	for _, p := range platforms {
@@ -145,10 +135,9 @@ const (
 	maxAttempts    = 3
 )
 
-// retryDelay is the base wait between attempts; it grows linearly. A var so tests can zero it.
+// Tests set retryDelay to zero to skip waiting.
 var retryDelay = time.Second
 
-// sha256Re checks the digests written into formulae.
 var sha256Re = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 //go:embed formulae.yaml
@@ -164,7 +153,6 @@ func loadSpecs() map[string]Spec {
 	return m
 }
 
-// parseSpecs decodes and validates the registry, filling in the default release notes.
 func parseSpecs(src []byte) (map[string]Spec, error) {
 	var m map[string]Spec
 	dec := yaml.NewDecoder(bytes.NewReader(src))
@@ -173,7 +161,10 @@ func parseSpecs(src []byte) (map[string]Spec, error) {
 		return nil, fmt.Errorf("cannot parse formulae.yaml: %w", err)
 	}
 	for name, spec := range m {
-		if err := validateEntry(name, spec); err != nil {
+		if !nameRe.MatchString(name) {
+			return nil, fmt.Errorf("formulae.yaml: %s: name must start with a letter and be lowercase words joined by single hyphens", name)
+		}
+		if err := spec.validate(); err != nil {
 			return nil, fmt.Errorf("formulae.yaml: %s: %w", name, err)
 		}
 		if spec.ReleaseNotes == "" {
@@ -186,13 +177,6 @@ func parseSpecs(src []byte) (map[string]Spec, error) {
 
 // nameRe matches the schema's propertyNames pattern.
 var nameRe = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
-
-func validateEntry(name string, s Spec) error {
-	if !nameRe.MatchString(name) {
-		return errors.New("name must start with a letter and be lowercase words joined by single hyphens")
-	}
-	return s.validate()
-}
 
 // repoRe matches the schema's repo pattern.
 var repoRe = regexp.MustCompile(`^[^/]+/[^/]+$`)
@@ -219,8 +203,7 @@ func (s Spec) validate() error {
 		return errors.New("test is required")
 	case slices.Contains(s.Install, ""):
 		return errors.New("install lines must not be empty")
-	}
-	if len(s.Platforms) == 0 {
+	case len(s.Platforms) == 0:
 		return errors.New("platforms is required")
 	}
 	for _, suffix := range slices.Sorted(maps.Keys(s.Platforms)) {
@@ -239,8 +222,8 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "--list":
 		printJSON(names())
 		return
-	case len(os.Args) >= 2 && os.Args[1] == "--matrix":
-		printJSON(matrix(os.Args[2:]...))
+	case len(os.Args) == 2 && os.Args[1] == "--matrix":
+		printJSON(matrix(names()))
 		return
 	case len(os.Args) == 3 && os.Args[1] == "--matrix-files":
 		jobs, err := matrixFiles(os.Args[2])
@@ -257,7 +240,7 @@ func main() {
 		fmt.Println(strings.ReplaceAll(spec.ReleaseNotes, "#{version}", os.Args[3]))
 		return
 	case len(os.Args) != 2:
-		log.Fatalf("usage: formulae <name> | --list | --matrix [name ...] | --matrix-files <json> | --notes <name> <version>; names: %s", strings.Join(names(), ", "))
+		log.Fatalf("usage: formulae <name> | --list | --matrix | --matrix-files <json> | --notes <name> <version>; names: %s", strings.Join(names(), ", "))
 	}
 
 	name := os.Args[1]
@@ -277,7 +260,6 @@ func main() {
 	fmt.Print(s)
 }
 
-// lookup returns the registry entry for name.
 func lookup(name string) (Spec, error) {
 	spec, ok := specs[name]
 	if !ok {
@@ -286,17 +268,16 @@ func lookup(name string) (Spec, error) {
 	return spec, nil
 }
 
-// testJob is a formula on a runner.
 type testJob struct {
 	Formula string `json:"formula"`
 	OS      string `json:"os"`
 }
 
-// matrix lists test jobs for the selected registry entries, or all entries if none were selected.
-func matrix(selected ...string) []testJob {
+// matrix skips names absent from the registry.
+func matrix(selected []string) []testJob {
 	jobs := []testJob{}
 	for _, name := range names() {
-		if len(selected) > 0 && !slices.Contains(selected, name) {
+		if !slices.Contains(selected, name) {
 			continue
 		}
 		for _, runner := range specs[name].runners() {
@@ -306,19 +287,17 @@ func matrix(selected ...string) []testJob {
 	return jobs
 }
 
+// matrixFiles lists the test jobs for a JSON array of Formula/<name>.rb paths.
 func matrixFiles(input string) ([]testJob, error) {
 	var files []string
 	if err := json.Unmarshal([]byte(input), &files); err != nil {
 		return nil, fmt.Errorf("invalid formula file list: %w", err)
 	}
-	if len(files) == 0 {
-		return []testJob{}, nil
-	}
 	selected := make([]string, 0, len(files))
 	for _, file := range files {
 		selected = append(selected, strings.TrimSuffix(path.Base(file), ".rb"))
 	}
-	return matrix(selected...), nil
+	return matrix(selected), nil
 }
 
 func printJSON(v any) {
@@ -327,7 +306,6 @@ func printJSON(v any) {
 	}
 }
 
-// latest builds the formula for the newest release.
 func latest(name string, spec Spec) (Formula, error) {
 	switch spec.Source {
 	case "go":
@@ -355,32 +333,26 @@ func names() []string {
 }
 
 // getJSON decodes the JSON at url, trying up to maxAttempts times.
-func getJSON[T any](url string, setHeaders func(*http.Request)) (T, error) {
+func getJSON[T any](url string, header http.Header) (T, error) {
 	client := &http.Client{Timeout: requestTimeout}
-
-	var err error
-	for attempt := 1; attempt <= maxAttempts; attempt++ {
-		var v T
-		if v, err = getJSONOnce[T](client, url, setHeaders); err == nil {
-			return v, nil
+	for attempt := 1; ; attempt++ {
+		v, err := getJSONOnce[T](client, url, header)
+		if err == nil || attempt == maxAttempts {
+			return v, err
 		}
 		log.Printf("attempt %d/%d failed: %v", attempt, maxAttempts, err)
-		if attempt < maxAttempts {
-			time.Sleep(time.Duration(attempt) * retryDelay)
-		}
+		time.Sleep(time.Duration(attempt) * retryDelay)
 	}
-	var zero T
-	return zero, err
 }
 
-func getJSONOnce[T any](client *http.Client, url string, setHeaders func(*http.Request)) (T, error) {
+func getJSONOnce[T any](client *http.Client, url string, header http.Header) (T, error) {
 	var v T
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return v, err
 	}
-	if setHeaders != nil {
-		setHeaders(req)
+	if header != nil {
+		req.Header = header.Clone()
 	}
 
 	res, err := client.Do(req)
@@ -407,7 +379,6 @@ func class(name string) string {
 	return b.String()
 }
 
-// indent prefixes each non-blank line of s with n spaces.
 func indent(n int, s string) string {
 	pad := strings.Repeat(" ", n)
 	lines := strings.Split(s, "\n")

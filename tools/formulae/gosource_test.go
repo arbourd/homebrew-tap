@@ -9,10 +9,8 @@ import (
 	"testing"
 )
 
-// sha returns a valid sha256 made of the hex digit c.
 func sha(c string) string { return strings.Repeat(c, 64) }
 
-// supportedGoRelease returns a release with one archive for each supported platform.
 func supportedGoRelease() goRelease {
 	return goRelease{
 		Version: "go1.26.2",
@@ -26,7 +24,6 @@ func supportedGoRelease() goRelease {
 }
 
 func TestBuildGoFormula(t *testing.T) {
-	// Unsupported entries are interleaved to check they are filtered out.
 	release := supportedGoRelease()
 	release.Files = append(release.Files,
 		goFile{Filename: "go1.26.2.src.tar.gz", SHA256: sha("f"), Kind: "source"},
@@ -83,7 +80,6 @@ func TestBuildGoFormulaMissingPlatform(t *testing.T) {
 }
 
 func TestBuildGoFormulaNotArchive(t *testing.T) {
-	// A file with the right name but another kind (such as source) is not an archive.
 	release := supportedGoRelease()
 	release.Files[0].Kind = "source"
 
@@ -92,15 +88,13 @@ func TestBuildGoFormulaNotArchive(t *testing.T) {
 	}
 }
 
-func TestFetchReleases(t *testing.T) {
-	old := retryDelay
-	retryDelay = 0
-	t.Cleanup(func() { retryDelay = old })
+func TestFetchGoReleases(t *testing.T) {
+	noRetryDelay(t)
 	const body = `[{"version":"go1.26.2","files":[{"filename":"go1.26.2.linux-amd64.tar.gz","sha256":"ccc","kind":"archive"}]}]`
 
 	tests := []struct {
 		name         string
-		responses    []int // status per request; the last one repeats
+		responses    []int // The last status repeats.
 		body         string
 		wantRequests int
 		wantErr      bool

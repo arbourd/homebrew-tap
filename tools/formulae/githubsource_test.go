@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// release returns a release with one digested asset for each platform.
 func release(name string) Release {
 	r := Release{Tag: "v1.2.3"}
 	for i, p := range platforms {
@@ -21,7 +20,6 @@ func release(name string) Release {
 			Digest: fmt.Sprintf("sha256:%064d", i+1),
 		})
 	}
-	// Assets we don't use must be ignored.
 	r.Assets = append(r.Assets, Asset{Name: "checksums.txt"})
 	return r
 }
@@ -43,9 +41,7 @@ func TestBuildFormulaErrors(t *testing.T) {
 }
 
 func TestFetchRelease(t *testing.T) {
-	old := retryDelay
-	retryDelay = 0
-	t.Cleanup(func() { retryDelay = old })
+	noRetryDelay(t)
 
 	t.Setenv("GITHUB_TOKEN", "tok")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -72,9 +68,7 @@ func TestFetchRelease(t *testing.T) {
 }
 
 func TestFetchReleaseRetries(t *testing.T) {
-	old := retryDelay
-	retryDelay = 0
-	t.Cleanup(func() { retryDelay = old })
+	noRetryDelay(t)
 
 	requests := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -137,7 +131,6 @@ func TestBuildFormulaNoTagPrefix(t *testing.T) {
 	}
 }
 
-// A release without a macOS Intel build keeps its Intel Mac out of the formula and constrains macOS to arm64.
 func TestBuildFormulaNoDarwinIntel(t *testing.T) {
 	spec := Spec{Source: "github", Repo: "o/tool", Homepage: "h", Desc: "d", Install: []string{"i"}, Test: "t", Platforms: map[string]string{
 		"darwin-arm64": "tool-macos-arm64",
