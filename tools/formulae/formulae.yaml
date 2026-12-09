@@ -1,5 +1,31 @@
 # yaml-language-server: $schema=formulae.schema.json
 # One entry per formula, keyed by formula name. The formulae-update.yml and formula.yml matrices are built from these keys.
+claude-agent-acp:
+  source: github
+  repo: agentclientprotocol/claude-agent-acp
+
+  desc: ACP adapter for the Claude Agent SDK
+  homepage: https://github.com/agentclientprotocol/claude-agent-acp
+  platforms:
+    darwin-arm64: claude-agent-acp-darwin-arm64.zip
+    darwin-amd64: claude-agent-acp-darwin-x64.zip
+    linux-amd64: claude-agent-acp-linux-x64.tar.gz
+    linux-arm64: claude-agent-acp-linux-arm64.tar.gz
+
+  install:
+    - libexec.install "claude-agent-acp", "claude"
+    - bin.install_symlink libexec/"claude-agent-acp"
+
+  test: |-
+    (testpath/".config").mkpath
+    request = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: 1 } }
+    output = pipe_output((bin/"claude-agent-acp").to_s, request.to_json + "\n", 0)
+    response = JSON.parse(output)
+    assert_equal 1, response.fetch("id")
+    assert_equal 1, response.fetch("result").fetch("protocolVersion")
+    assert_equal "@agentclientprotocol/claude-agent-acp", response.dig("result", "agentInfo", "name")
+    assert_match "Claude Code", shell_output("#{libexec}/claude --version")
+
 dot:
   source: github
   repo: arbourd/dotfiles
