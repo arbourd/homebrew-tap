@@ -4,6 +4,8 @@ A personal collection of formulae and mirrors
 
 ## Formulae
 
+* [claude-agent-acp](https://github.com/agentclientprotocol/claude-agent-acp)
+* [dot](https://github.com/arbourd/dotfiles)
 * [git-get](https://github.com/arbourd/git-get)
 * [git-open](https://github.com/arbourd/git-open)
 * [git-sync](https://github.com/arbourd/git-sync)
