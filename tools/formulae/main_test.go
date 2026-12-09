@@ -69,76 +69,6 @@ func TestDefaultReleaseNotes(t *testing.T) {
 	}
 }
 
-func TestSpecValidate(t *testing.T) {
-	github := func(mutate func(*Spec)) Spec {
-		s := Spec{Source: "github", Repo: "o/n", Homepage: "h", Desc: "d", Install: []string{"i"}, Test: "t",
-			Platforms: map[string]string{"darwin-arm64": "a", "darwin-amd64": "a"}}
-		mutate(&s)
-		return s
-	}
-	golang := func(mutate func(*Spec)) Spec {
-		return github(func(s *Spec) {
-			s.Source, s.Repo, s.ReleaseNotes = "go", "", "n#{version}"
-			mutate(s)
-		})
-	}
-	unchanged := func(*Spec) {}
-
-	for name, spec := range map[string]Spec{
-		"github": github(unchanged),
-		"go":     golang(unchanged),
-		"no darwin intel": github(func(s *Spec) {
-			s.Platforms = map[string]string{"darwin-arm64": "a", "linux-amd64": "b", "linux-arm64": "c"}
-		}),
-	} {
-		t.Run(name, func(t *testing.T) {
-			if err := spec.validate(); err != nil {
-				t.Errorf("validate() error: %v", err)
-			}
-		})
-	}
-
-	for name, tt := range map[string]struct {
-		spec Spec
-		want string // substring of the error
-	}{
-		"no source":        {github(func(s *Spec) { s.Source = "" }), "source"},
-		"bad source":       {github(func(s *Spec) { s.Source = "gitlab" }), "source"},
-		"no repo":          {github(func(s *Spec) { s.Repo = "n" }), "repo"},
-		"no homepage":      {github(func(s *Spec) { s.Homepage = "" }), "homepage"},
-		"no desc":          {github(func(s *Spec) { s.Desc = "" }), "desc"},
-		"no install":       {github(func(s *Spec) { s.Install = nil }), "install"},
-		"no test":          {github(func(s *Spec) { s.Test = "" }), "test"},
-		"notes no version": {github(func(s *Spec) { s.ReleaseNotes = "https://x/notes" }), "release_notes"},
-		"no platforms":     {github(func(s *Spec) { s.Platforms = nil }), "platforms"},
-		"bad platform":     {github(func(s *Spec) { s.Platforms = map[string]string{"plan9-amd64": "a"} }), "unknown platform"},
-		"empty asset":      {github(func(s *Spec) { s.Platforms = map[string]string{"darwin-arm64": ""} }), "asset"},
-		"asset path":       {github(func(s *Spec) { s.Platforms = map[string]string{"darwin-arm64": "x/a"} }), "asset"},
-		"go with repo":     {golang(func(s *Spec) { s.Repo = "o/n" }), "repo"},
-		"go conflicts":     {golang(func(s *Spec) { s.Conflicts = []string{"x"} }), "conflicts"},
-		"go no notes":      {golang(func(s *Spec) { s.ReleaseNotes = "" }), "release_notes"},
-		"go no homepage":   {golang(func(s *Spec) { s.Homepage = "" }), "homepage"},
-		"go no platforms":  {golang(func(s *Spec) { s.Platforms = nil }), "platforms"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			if err := tt.spec.validate(); err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Errorf("validate() error = %v, want one naming %s", err, tt.want)
-			}
-		})
-	}
-}
-
-func TestParseSpecsUnknownKey(t *testing.T) {
-	const entry = "x:\n  source: github\n  repo: o/n\n  desc: d\n  homepage: h\n  platforms: {darwin-arm64: a, darwin-amd64: a}\n  install: [i]\n  test: t\n"
-	if _, err := parseSpecs([]byte(entry)); err != nil {
-		t.Fatalf("parseSpecs() valid entry error: %v", err)
-	}
-	_, err := parseSpecs([]byte(entry + "  plaftorms: {}\n"))
-	if err == nil || !strings.Contains(err.Error(), "plaftorms") {
-		t.Errorf("parseSpecs() with unknown key error = %v, want one naming plaftorms", err)
-	}
-}
-
 func schemaValidator(t *testing.T) func(string) error {
 	t.Helper()
 	b, err := os.ReadFile("formulae.schema.json")
@@ -193,6 +123,7 @@ func TestSchemaLoaderAgree(t *testing.T) {
 		"trailing hyphen":     {"a-:\n" + gh + plat, false},
 		"no source":           {"a:\n" + edit(gh, "  source: github\n", "") + plat, false},
 		"empty source":        {"a:\n" + edit(gh, "source: github", "source: ''") + plat, false},
+		"unknown source":      {"a:\n" + edit(gh, "source: github", "source: gitlab") + plat, false},
 		"no repo":             {"a:\n" + edit(gh, "  repo: o/n\n", "") + plat, false},
 		"repo no slash":       {"a:\n" + edit(gh, "o/n", "n") + plat, false},
 		"repo trailing slash": {"a:\n" + edit(gh, "o/n", "o/n/") + plat, false},
@@ -201,6 +132,7 @@ func TestSchemaLoaderAgree(t *testing.T) {
 		"no homepage":         {"a:\n" + edit(gh, "  homepage: h\n", "") + plat, false},
 		"empty desc":          {"a:\n" + edit(gh, "desc: d", "desc: ''") + plat, false},
 		"empty test":          {"a:\n" + edit(gh, "test: t", "test: ''") + plat, false},
+		"no install":          {"a:\n" + edit(gh, "  install: [i]\n", "") + plat, false},
 		"empty install line":  {"a:\n" + edit(gh, "[i]", "['']") + plat, false},
 		"notes no version":    {"a:\n" + gh + plat + "  release_notes: https://x/notes\n", false},
 		"no platforms":        {"a:\n" + gh, false},
@@ -363,31 +295,12 @@ func TestMatrix(t *testing.T) {
 	}
 }
 
-func TestMatrixSelection(t *testing.T) {
-	all := matrix(names())
-	for _, selection := range [][]string{
-		{"git-get", "unregistered", "git-get"},
-		{"unregistered"},
-		nil,
-	} {
-		want := []testJob{}
-		for _, job := range all {
-			if slices.Contains(selection, job.Formula) {
-				want = append(want, job)
-			}
-		}
-		if got := matrix(selection); !reflect.DeepEqual(got, want) {
-			t.Errorf("matrix(%v) = %v, want %v", selection, got, want)
-		}
-	}
-}
-
 func TestMatrixFiles(t *testing.T) {
 	for _, tt := range []struct {
 		files string
 		want  []testJob
 	}{
-		{`["Formula/git-get.rb","Formula/trash.rb"]`, matrix([]string{"git-get"})},
+		{`["Formula/dot.rb","Formula/trash.rb","Formula/dot.rb"]`, []testJob{{Formula: "dot", OS: "macos-latest"}}},
 		{`[]`, []testJob{}},
 	} {
 		got, err := matrixFiles(tt.files)
