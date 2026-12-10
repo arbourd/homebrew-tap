@@ -132,6 +132,32 @@ git-sync:
       refute_equal sha, shell_output("git rev-parse HEAD")
     end
 
+git-tmp:
+  source: github
+  repo: arbourd/git-tmp
+
+  desc: .tmp for your agents working files
+  homepage: https://github.com/arbourd/git-tmp
+  platforms:
+    darwin-arm64: git-tmp-v#{version}-darwin-arm64.tar.gz
+    darwin-amd64: git-tmp-v#{version}-darwin-amd64.tar.gz
+    linux-amd64: git-tmp-v#{version}-linux-amd64.tar.gz
+    linux-arm64: git-tmp-v#{version}-linux-arm64.tar.gz
+
+  install:
+    - bin.install "git-tmp"
+    - man1.install "man/git-tmp.1"
+    - pkgshare.install "skills"
+
+  test: |-
+    assert_match version.to_s, shell_output("#{bin}/git-tmp --version")
+
+    system "git", "init", "-b", "main"
+    assert_match ".tmp/notes", shell_output("#{bin}/git-tmp path notes/")
+    assert_predicate testpath/".tmp/notes", :directory?
+    assert_match "notes", shell_output("#{bin}/git-tmp ls")
+    system "git", "check-ignore", "-q", ".tmp/notes"
+
 go:
   source: go
 
