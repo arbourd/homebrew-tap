@@ -11,6 +11,8 @@ on:
       - .github/workflows/formulae-update.yml
       - tools/formulae/**
   workflow_dispatch:
+  repository_dispatch:
+    types: [formulae]
   schedule:
     - cron: "0 12 * * *"
 
