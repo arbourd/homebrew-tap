@@ -2,26 +2,26 @@
 class Opengrep < Formula
   desc "Static code analysis engine to find security issues in code"
   homepage "https://github.com/opengrep/opengrep"
-  version "2.1.0"
+  version "2.2.0"
 
   if OS.mac? && Hardware::CPU.arm?
     url "https://github.com/opengrep/opengrep/releases/download/v#{version}/opengrep_osx_arm64"
-    sha256 "0beb60121c3f1702c0aee34c0a7ca02599902f16676f54e4a95f317838f19bdd"
+    sha256 "d7883ca87e3f6370cf3c86719ac478c688bbc91a6a959b52ed513b4e55f26618"
   end
 
   if OS.mac? && Hardware::CPU.intel?
     url "https://github.com/opengrep/opengrep/releases/download/v#{version}/opengrep_osx_x86"
-    sha256 "4009b6fa5c45e027835b54837eedf7aa5ea7d778c77a9f98f27cfbc463b2a0da"
+    sha256 "764387bef0eab6ce0ce211c4e7c515530a772c1bd08c28e6863963bbe77035fc"
   end
 
   if OS.linux? && Hardware::CPU.intel?
     url "https://github.com/opengrep/opengrep/releases/download/v#{version}/opengrep_linux_x86"
-    sha256 "d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974"
+    sha256 "c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74"
   end
 
   if OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
     url "https://github.com/opengrep/opengrep/releases/download/v#{version}/opengrep_linux_aarch64"
-    sha256 "3abfc87d66f208efd143a1b408d489af934cea7d9968ab1f37dca001f9886092"
+    sha256 "135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca"
   end
 
   def install
