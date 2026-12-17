@@ -12,6 +12,7 @@ A personal collection of formulae and mirrors
 * [git-tmp](https://github.com/arbourd/git-tmp)
 * [go](https://go.dev/)
 * [opengrep](https://github.com/opengrep/opengrep)
+* [sage](https://github.com/spf13/sage)
 * [trash](https://github.com/arbourd/trashOS) (deprecated)
 
 ## Usage
