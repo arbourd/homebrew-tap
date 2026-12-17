@@ -246,3 +246,35 @@ opengrep:
     (testpath/"test.py").write "eval(input())\n"
     assert_match "1 finding in 1 file",
                  shell_output("#{bin}/opengrep scan --config rule.yml test.py 2>&1")
+
+sage:
+  source: github
+  repo: spf13/sage
+
+  desc: Install your AI agent skills, sub-agents, tasks, memories, and commands once
+  homepage: https://github.com/spf13/sage
+  platforms:
+    darwin-arm64: sage_#{version}_darwin_arm64.tar.gz
+    darwin-amd64: sage_#{version}_darwin_amd64.tar.gz
+    linux-amd64: sage_#{version}_linux_amd64.tar.gz
+    linux-arm64: sage_#{version}_linux_arm64.tar.gz
+
+  install:
+    - bin.install "sage"
+    - generate_completions_from_executable(bin/"sage", "completion")
+
+  test: |-
+    skill = testpath/"demo/SKILL.md"
+    skill.dirname.mkpath
+    skill.write <<~MARKDOWN
+      ---
+      name: demo
+      description: Test skill
+      ---
+      # Demo
+    MARKDOWN
+
+    agents = testpath/"agents"
+    system bin/"sage", "--agents-dir", agents, "add", skill.dirname
+    assert_equal skill.read, (agents/"skills/demo/SKILL.md").read
+    assert_match(/^  demo\s/, shell_output("#{bin}/sage --agents-dir \"#{agents}\" list"))
