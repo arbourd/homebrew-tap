@@ -2,26 +2,26 @@
 class GitSync < Formula
   desc "Updates your branches"
   homepage "https://github.com/arbourd/git-sync"
-  version "1.2.0"
+  version "1.3.0"
 
   if OS.mac? && Hardware::CPU.arm?
     url "https://github.com/arbourd/git-sync/releases/download/v#{version}/git-sync-v#{version}-darwin-arm64.tar.gz"
-    sha256 "52eb6675d68078ce0005856aa75eb7f6d31dc9e2329bf6c4f3428c5c527bb76e"
+    sha256 "d4a28981dd228187119a0c70a381cb46b10f32541590e268d87e198f90fff141"
   end
 
   if OS.mac? && Hardware::CPU.intel?
     url "https://github.com/arbourd/git-sync/releases/download/v#{version}/git-sync-v#{version}-darwin-amd64.tar.gz"
-    sha256 "970f0a7659a48977222eb1489f15eb4f510509c7c66ee47d686e58bb8445f85e"
+    sha256 "60a1091543bf5ec2a1907fd44f44ced71705a62ccc03b165cf3309cdba6e9dc9"
   end
 
   if OS.linux? && Hardware::CPU.intel?
     url "https://github.com/arbourd/git-sync/releases/download/v#{version}/git-sync-v#{version}-linux-amd64.tar.gz"
-    sha256 "a5bc369bff728c90db757e43bfd787ff3f1d88bb9ffb1056bf76a487d0e3b0c7"
+    sha256 "82de5dc1bc9a8e17c7748c969afab5e916174e11ced5832ee91a2eba816f403d"
   end
 
   if OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
     url "https://github.com/arbourd/git-sync/releases/download/v#{version}/git-sync-v#{version}-linux-arm64.tar.gz"
-    sha256 "d6fdcc2c6fd3ea51a1e2a70eada3ca48bb58643d3b8d9e5da277cbc0b4b9a707"
+    sha256 "e000a2891ecdcf64fb95b80ce2421478846bfa1ca002152ce7367c30d5fde419"
   end
 
   conflicts_with "git-extras"
