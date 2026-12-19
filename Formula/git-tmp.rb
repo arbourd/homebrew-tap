@@ -2,31 +2,34 @@
 class GitTmp < Formula
   desc ".tmp for your agents working files"
   homepage "https://github.com/arbourd/git-tmp"
-  version "0.1.0"
+  version "0.2.0"
 
   if OS.mac? && Hardware::CPU.arm?
     url "https://github.com/arbourd/git-tmp/releases/download/v#{version}/git-tmp-v#{version}-darwin-arm64.tar.gz"
-    sha256 "7fabe4c70629402f67dda9de74a0c9d7173e2348dee2cc5659259cdc9a990568"
+    sha256 "ceec1d32b977fb241e7e609b4b4b5af4f418a664b319a81005cebc8285f9089c"
   end
 
   if OS.mac? && Hardware::CPU.intel?
     url "https://github.com/arbourd/git-tmp/releases/download/v#{version}/git-tmp-v#{version}-darwin-amd64.tar.gz"
-    sha256 "05f20d18de16482f921a445021aecb1a95a6dc34fb755d8f2035dfd87542dc48"
+    sha256 "1059b87599ed875574a820202b3d7294ea7d3eff09fcc8de64d7b7a57862e0ab"
   end
 
   if OS.linux? && Hardware::CPU.intel?
     url "https://github.com/arbourd/git-tmp/releases/download/v#{version}/git-tmp-v#{version}-linux-amd64.tar.gz"
-    sha256 "0038618f30c0eaa5d33a39c132eca2ef1ab490dc7ace835fccae4a417ff5a4ef"
+    sha256 "f3867707a15e4fcd3417db17498d591035ad902e71e7147c3462b5299b56a8c4"
   end
 
   if OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
     url "https://github.com/arbourd/git-tmp/releases/download/v#{version}/git-tmp-v#{version}-linux-arm64.tar.gz"
-    sha256 "5ed084a55d367868acd647bba826452c094c784b1af280fbf3797c5bb938cc45"
+    sha256 "0977ab40e2b2ed5de8dd256342352912061429c13121e17e79e1af44070cfc26"
   end
 
   def install
     bin.install "git-tmp"
     man1.install "man/git-tmp.1"
+    bash_completion.install "completions/git-tmp.bash" => "git-tmp"
+    zsh_completion.install "completions/git-tmp.zsh" => "_git_tmp"
+    fish_completion.install "completions/git-tmp.fish"
     pkgshare.install "skills"
   end
 
