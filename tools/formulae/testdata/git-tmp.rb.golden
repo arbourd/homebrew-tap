@@ -30,7 +30,6 @@ class GitTmp < Formula
     bash_completion.install "completions/git-tmp.bash" => "git-tmp"
     zsh_completion.install "completions/git-tmp.zsh" => "_git_tmp"
     fish_completion.install "completions/git-tmp.fish"
-    pwsh_completion.install "completions/git-tmp.ps1"
     pkgshare.install "skills"
   end
 

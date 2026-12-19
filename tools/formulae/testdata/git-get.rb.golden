@@ -32,7 +32,6 @@ class GitGet < Formula
     bash_completion.install "completions/git-get.bash" => "git-get"
     zsh_completion.install "completions/git-get.zsh" => "_git_get"
     fish_completion.install "completions/git-get.fish"
-    pwsh_completion.install "completions/git-get.ps1"
     pkgshare.install "skills"
   end
 
