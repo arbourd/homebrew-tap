@@ -2,26 +2,26 @@
 class GitGet < Formula
   desc "Go gets your code"
   homepage "https://github.com/arbourd/git-get"
-  version "1.2.2"
+  version "1.3.0"
 
   if OS.mac? && Hardware::CPU.arm?
     url "https://github.com/arbourd/git-get/releases/download/v#{version}/git-get-v#{version}-darwin-arm64.tar.gz"
-    sha256 "65e2fbb673a0b66b83c0256699f0500acb213baf5aad83429a902d916301e15c"
+    sha256 "5e38e96f7073cd485ac82915325b34fd43bfdee55aa16061f52cc2943023044a"
   end
 
   if OS.mac? && Hardware::CPU.intel?
     url "https://github.com/arbourd/git-get/releases/download/v#{version}/git-get-v#{version}-darwin-amd64.tar.gz"
-    sha256 "601fa5b624c8f68a1d6967caa612c665d7a77fad8b042e6bb2e4ee8f68712c0b"
+    sha256 "e689d0c9b4eeb33cd5b7cd25a1b7b6f50842657c546a3fa556c219f049e980fe"
   end
 
   if OS.linux? && Hardware::CPU.intel?
     url "https://github.com/arbourd/git-get/releases/download/v#{version}/git-get-v#{version}-linux-amd64.tar.gz"
-    sha256 "003ecba7fcaca051ef5fcb44eca9ab5c60b73047c5f6e922ecee9c11db8a0233"
+    sha256 "a3e27a6e32d6bc6d5dbc4d945d2f32b5a8a51bce9a8e93dfb82aaecb3795ce95"
   end
 
   if OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
     url "https://github.com/arbourd/git-get/releases/download/v#{version}/git-get-v#{version}-linux-arm64.tar.gz"
-    sha256 "33f942a378baf57369c36e2ed1a636a2be1f4010e3723003406c4d3080356ca1"
+    sha256 "4307791eabd252c4a945304843ec43d4fd004e3e5d6fcf44e07c28e565ff60c1"
   end
 
   conflicts_with "git-extras"
