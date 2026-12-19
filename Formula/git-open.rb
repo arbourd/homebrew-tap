@@ -2,26 +2,26 @@
 class GitOpen < Formula
   desc "Opens your Git repository in your browser"
   homepage "https://github.com/arbourd/git-open"
-  version "1.3.0"
+  version "1.4.0"
 
   if OS.mac? && Hardware::CPU.arm?
     url "https://github.com/arbourd/git-open/releases/download/v#{version}/git-open-v#{version}-darwin-arm64.tar.gz"
-    sha256 "118cf378605fb7e394850880693d7f1fb1edd7c27775ec97998e5ee08f35c90b"
+    sha256 "f7b48c6676f068bf183b595fc2e7cf06192d7cece259e72a81b5822ee0c4ce90"
   end
 
   if OS.mac? && Hardware::CPU.intel?
     url "https://github.com/arbourd/git-open/releases/download/v#{version}/git-open-v#{version}-darwin-amd64.tar.gz"
-    sha256 "3bc6cca9d8a1622d044c84e10eeec42249c5b8ebc62b2ba4099de863d8c461be"
+    sha256 "829b8228559234c6b518904260c19f4124563172e8a2cd4db4c1757053aaa1ce"
   end
 
   if OS.linux? && Hardware::CPU.intel?
     url "https://github.com/arbourd/git-open/releases/download/v#{version}/git-open-v#{version}-linux-amd64.tar.gz"
-    sha256 "8f46d5479793c2364460ca8c7a1300ca96b3b8a593ea397f638a223c430e98f4"
+    sha256 "ad0c52baa341ef6253244bb719d9450612bdfaf91e2333defd0fbf59e0f101e4"
   end
 
   if OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
     url "https://github.com/arbourd/git-open/releases/download/v#{version}/git-open-v#{version}-linux-arm64.tar.gz"
-    sha256 "0b531fd11c0da4560809a72dcbc09a28132a31f48716c6af1f517a10f12b5dca"
+    sha256 "f62e5aa4ade4464785e0651a290ef5e86199fb9e96e6bea28bbf3c4f9de49b2a"
   end
 
   conflicts_with "git-open"
@@ -29,6 +29,10 @@ class GitOpen < Formula
   def install
     bin.install "git-open"
     man1.install "man/git-open.1"
+    bash_completion.install "completions/git-open.bash" => "git-open"
+    zsh_completion.install "completions/git-open.zsh" => "_git_open"
+    fish_completion.install "completions/git-open.fish"
+    pkgshare.install "skills"
   end
 
   test do
