@@ -29,6 +29,10 @@ class GitOpen < Formula
   def install
     bin.install "git-open"
     man1.install "man/git-open.1"
+    bash_completion.install "completions/git-open.bash" => "git-open"
+    zsh_completion.install "completions/git-open.zsh" => "_git_open"
+    fish_completion.install "completions/git-open.fish"
+    pkgshare.install "skills"
   end
 
   test do
