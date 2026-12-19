@@ -32,7 +32,6 @@ class GitOpen < Formula
     bash_completion.install "completions/git-open.bash" => "git-open"
     zsh_completion.install "completions/git-open.zsh" => "_git_open"
     fish_completion.install "completions/git-open.fish"
-    pwsh_completion.install "completions/git-open.ps1"
     pkgshare.install "skills"
   end
 

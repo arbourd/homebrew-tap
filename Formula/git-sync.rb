@@ -33,7 +33,6 @@ class GitSync < Formula
     bash_completion.install "completions/git-sync.bash" => "git-sync"
     zsh_completion.install "completions/git-sync.zsh" => "_git_sync"
     fish_completion.install "completions/git-sync.fish"
-    pwsh_completion.install "completions/git-sync.ps1"
     pkgshare.install "skills"
   end
 

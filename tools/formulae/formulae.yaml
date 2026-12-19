@@ -65,7 +65,6 @@ git-get:
     - bash_completion.install "completions/git-get.bash" => "git-get"
     - zsh_completion.install "completions/git-get.zsh" => "_git_get"
     - fish_completion.install "completions/git-get.fish"
-    - pwsh_completion.install "completions/git-get.ps1"
     - pkgshare.install "skills"
 
   test: |-
@@ -95,7 +94,6 @@ git-open:
     - bash_completion.install "completions/git-open.bash" => "git-open"
     - zsh_completion.install "completions/git-open.zsh" => "_git_open"
     - fish_completion.install "completions/git-open.fish"
-    - pwsh_completion.install "completions/git-open.ps1"
     - pkgshare.install "skills"
 
   test: |-
@@ -130,7 +128,6 @@ git-sync:
     - bash_completion.install "completions/git-sync.bash" => "git-sync"
     - zsh_completion.install "completions/git-sync.zsh" => "_git_sync"
     - fish_completion.install "completions/git-sync.fish"
-    - pwsh_completion.install "completions/git-sync.ps1"
     - pkgshare.install "skills"
 
   test: |-
@@ -162,7 +159,6 @@ git-tmp:
     - bash_completion.install "completions/git-tmp.bash" => "git-tmp"
     - zsh_completion.install "completions/git-tmp.zsh" => "_git_tmp"
     - fish_completion.install "completions/git-tmp.fish"
-    - pwsh_completion.install "completions/git-tmp.ps1"
     - pkgshare.install "skills"
 
   test: |-
