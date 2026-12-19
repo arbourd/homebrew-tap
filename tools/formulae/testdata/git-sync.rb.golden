@@ -30,6 +30,11 @@ class GitSync < Formula
   def install
     bin.install "git-sync"
     man1.install "man/git-sync.1"
+    bash_completion.install "completions/git-sync.bash" => "git-sync"
+    zsh_completion.install "completions/git-sync.zsh" => "_git_sync"
+    fish_completion.install "completions/git-sync.fish"
+    pwsh_completion.install "completions/git-sync.ps1"
+    pkgshare.install "skills"
   end
 
   test do
