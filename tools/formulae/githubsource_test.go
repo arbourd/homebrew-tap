@@ -54,6 +54,26 @@ func TestBuildFormula(t *testing.T) {
 	if _, err := buildFormula("tool", spec, r); err == nil {
 		t.Error("buildFormula() accepted v tag with empty tag_prefix")
 	}
+
+	spec.VersionSuffix = true
+	for tag, ok := range map[string]bool{
+		"1.2.3":           true,
+		"1.2.3-fork.1":    true,
+		"1.2-rc1":         true,
+		"1.2.3-":          false,
+		"1.2.3-fork..1":   false,
+		"1.2.3-fork/1":    false,
+		"1.2.3-a\"\nevil": false,
+	} {
+		r.Tag = tag
+		got, err := buildFormula("tool", spec, r)
+		if (err == nil) != ok {
+			t.Errorf("buildFormula() with version_suffix and tag %q: error = %v, want ok %v", tag, err, ok)
+		}
+		if ok && got.Version != tag {
+			t.Errorf("buildFormula() version = %q, want %q", got.Version, tag)
+		}
+	}
 }
 
 func TestBuildFormulaInvalid(t *testing.T) {

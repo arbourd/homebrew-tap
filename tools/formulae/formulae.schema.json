@@ -22,6 +22,10 @@
         "description": "Text before the version in release tags. Defaults to `v`; use \"\" for bare version tags.",
         "pattern": "^[A-Za-z0-9._-]*$"
       },
+      "version_suffix": {
+        "type": "boolean",
+        "description": "Accept release tags with a suffix after the version, such as `v1.2.3-fork.1`. The suffix stays in the formula version."
+      },
       "desc": {
         "type": "string",
         "description": "Formula description.",
@@ -36,6 +40,32 @@
         "type": "string",
         "description": "Release notes link for the PR body; `#{version}` is replaced by the version. Defaults to the GitHub release; required for `source: go`.",
         "pattern": "#\\{version\\}"
+      },
+      "deprecate": {
+        "type": "object",
+        "description": "Emits `deprecate!`. Brew tells users the formula is deprecated because it `because`.",
+        "additionalProperties": false,
+        "required": ["date", "because"],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Deprecation date (YYYY-MM-DD).",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "because": {
+            "type": "string",
+            "description": "Reason, completing \"deprecated because it ...\". Must not start with `it ` or end with punctuation.",
+            "pattern": "[^.!?]$",
+            "not": {
+              "pattern": "^it "
+            }
+          },
+          "replacement": {
+            "type": "string",
+            "description": "Formula to emit as `replacement_formula`.",
+            "minLength": 1
+          }
+        }
       },
       "conflicts": {
         "type": "array",
@@ -85,6 +115,7 @@
           "required": ["release_notes"],
           "properties": {
             "repo": false,
+            "version_suffix": false,
             "conflicts": false
           }
         },

@@ -37,13 +37,35 @@ type Spec struct {
 	Homepage string `yaml:"homepage"`
 	// TagPrefix defaults to "v". An empty string means bare tags.
 	TagPrefix *string `yaml:"tag_prefix"`
+	// VersionSuffix accepts tags with a suffix such as v1.2.3-fork.1.
+	VersionSuffix bool `yaml:"version_suffix"`
 	// ReleaseNotes is the PR link template and must contain #{version}.
-	ReleaseNotes string   `yaml:"release_notes"`
-	Conflicts    []string `yaml:"conflicts"`
+	ReleaseNotes string       `yaml:"release_notes"`
+	Deprecate    *Deprecation `yaml:"deprecate"`
+	Conflicts    []string     `yaml:"conflicts"`
 	// Platforms maps supported OS/arch keys such as darwin-arm64 to filenames that may contain #{version}.
 	Platforms map[string]string `yaml:"platforms"`
 	Install   []string          `yaml:"install"`
 	Test      string            `yaml:"test"`
+}
+
+// Deprecation renders as deprecate!. Brew prints "deprecated because it <Because>".
+type Deprecation struct {
+	Date    string `yaml:"date"`
+	Because string `yaml:"because"`
+	// Replacement is the formula users should switch to.
+	Replacement string `yaml:"replacement"`
+}
+
+func (d Deprecation) validate() error {
+	if _, err := time.Parse(time.DateOnly, d.Date); err != nil {
+		return fmt.Errorf("deprecate date %q must be YYYY-MM-DD", d.Date)
+	}
+	// Brew style rejects these reasons.
+	if d.Because == "" || strings.HasPrefix(d.Because, "it ") || strings.TrimRight(d.Because, ".!?") != d.Because {
+		return fmt.Errorf("deprecate because %q must be non-empty, not start with \"it \" and not end with punctuation", d.Because)
+	}
+	return nil
 }
 
 func (s Spec) tagPrefix() string {
@@ -185,8 +207,8 @@ func (s Spec) validate() error {
 	switch {
 	case s.Source != "github" && s.Source != "go":
 		return fmt.Errorf("source must be github or go, got %q", s.Source)
-	case s.Source == "go" && (s.Repo != "" || s.Conflicts != nil || s.TagPrefix != nil):
-		return errors.New("repo, tag_prefix and conflicts do not apply to source go")
+	case s.Source == "go" && (s.Repo != "" || s.Conflicts != nil || s.TagPrefix != nil || s.VersionSuffix):
+		return errors.New("repo, tag_prefix, version_suffix and conflicts do not apply to source go")
 	case s.Homepage == "":
 		return errors.New("homepage is required")
 	case s.Source == "go" && s.ReleaseNotes == "":
@@ -205,6 +227,11 @@ func (s Spec) validate() error {
 		return errors.New("install lines must not be empty")
 	case len(s.Platforms) == 0:
 		return errors.New("platforms is required")
+	}
+	if s.Deprecate != nil {
+		if err := s.Deprecate.validate(); err != nil {
+			return err
+		}
 	}
 	for _, suffix := range slices.Sorted(maps.Keys(s.Platforms)) {
 		if !slices.ContainsFunc(platforms, func(p Platform) bool { return p.Suffix == suffix }) {
@@ -405,6 +432,10 @@ class {{ .Class }} < Formula
   desc "{{ .Desc }}"
   homepage "{{ .Homepage }}"
   version "{{ .Version }}"
+{{- with .Deprecate }}
+
+  deprecate! date: "{{ .Date }}", because: "{{ .Because }}"{{ with .Replacement }}, replacement_formula: "{{ . }}"{{ end }}
+{{- end }}
 {{- if .MacOnly }}
   depends_on :macos
 {{- else if .LinuxOnly }}

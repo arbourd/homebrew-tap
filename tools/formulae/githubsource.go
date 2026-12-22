@@ -10,7 +10,13 @@ import (
 )
 
 // Versions go into the formula and the bump PR.
-var versionRe = regexp.MustCompile(`^[0-9]+\.[0-9]+(\.[0-9]+)?$`)
+const versionPattern = `[0-9]+\.[0-9]+(\.[0-9]+)?`
+
+var (
+	versionRe = regexp.MustCompile(`^` + versionPattern + `$`)
+	// suffixedVersionRe also accepts a -suffix, for specs with version_suffix.
+	suffixedVersionRe = regexp.MustCompile(`^` + versionPattern + `(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$`)
+)
 
 type Asset struct {
 	Name   string `json:"name"`
@@ -33,8 +39,12 @@ func fetchRelease(url string) (Release, error) {
 func buildFormula(name string, spec Spec, r Release) (Formula, error) {
 	prefix := spec.tagPrefix()
 	version, ok := strings.CutPrefix(r.Tag, prefix)
-	if !ok || !versionRe.MatchString(version) {
-		return Formula{}, fmt.Errorf("invalid tag %q, want %sX.Y.Z", r.Tag, prefix)
+	re, want := versionRe, "X.Y.Z"
+	if spec.VersionSuffix {
+		re, want = suffixedVersionRe, "X.Y.Z[-suffix]"
+	}
+	if !ok || !re.MatchString(version) {
+		return Formula{}, fmt.Errorf("invalid tag %q, want %s%s", r.Tag, prefix, want)
 	}
 	formula := Formula{Spec: spec, Class: class(name), Version: version}
 
