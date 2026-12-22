@@ -143,9 +143,18 @@ func TestSchemaLoaderAgree(t *testing.T) {
 		"unknown key":         {"a:\n" + gh + plat + "  extra: x\n", false},
 		"go with repo":        {"a:\n" + goBase + goPlat + "  repo: o/n\n", false},
 		"go with conflicts":   {"a:\n" + goBase + goPlat + "  conflicts: [b]\n", false},
+		"version suffix":      {"a:\n" + gh + plat + "  version_suffix: true\n", true},
+		"go version suffix":   {"a:\n" + goBase + goPlat + "  version_suffix: true\n", false},
 		"go no release_notes": {"a:\n  source: go\n" + base + goPlat, false},
 		"go no homepage":      {"a:\n" + edit(goBase, "  homepage: h\n", "") + goPlat, false},
 		"go no platforms":     {"a:\n" + goBase, false},
+		"deprecate":           {"a:\n" + gh + plat + "  deprecate: {date: '2026-01-02', because: is old, replacement: b}\n", true},
+		"deprecate no date":   {"a:\n" + gh + plat + "  deprecate: {because: is old}\n", false},
+		"deprecate bad date":  {"a:\n" + gh + plat + "  deprecate: {date: '2026-1-2', because: is old}\n", false},
+		"deprecate no reason": {"a:\n" + gh + plat + "  deprecate: {date: '2026-01-02'}\n", false},
+		"deprecate it reason": {"a:\n" + gh + plat + "  deprecate: {date: '2026-01-02', because: it is old}\n", false},
+		"deprecate punct":     {"a:\n" + gh + plat + "  deprecate: {date: '2026-01-02', because: is old.}\n", false},
+		"deprecate unknown":   {"a:\n" + gh + plat + "  deprecate: {date: '2026-01-02', because: is old, x: y}\n", false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := schema(c.src) == nil; got != c.ok {

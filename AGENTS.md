@@ -12,11 +12,11 @@ Personal Homebrew tap: generated formulae in `Formula/`, hand-written casks in `
 - `Formula/*.rb` is generated output: change the registry or the template, then regenerate with
   `go run ./tools/formulae <name>`. Update `formulae.schema.json` with any `Spec` field change.
 - Entries are explicit: only `tag_prefix` and `release_notes` have defaults. Key order: `source`, `repo`,
-  `tag_prefix`, `desc`, `homepage`, `release_notes`, `conflicts`, `platforms`, `install`, `test`, with a
-  blank line after `repo` (or `source`), `platforms`, and `install`.
+  `tag_prefix`, `version_suffix`, `desc`, `homepage`, `release_notes`, `deprecate`, `conflicts`, `platforms`,
+  `install`, `test`, with a blank line after `repo` (or `source`), `platforms`, and `install`.
 - `source: go` reads go.dev (no `repo`, so set `release_notes`); every other entry is `source: github`.
   Release tags are `<tag_prefix>X.Y.Z` (or `X.Y`); `tag_prefix` defaults to `v`, `""` means bare tags
-  (never for `go`).
+  (never for `go`). `version_suffix: true` also accepts a `-suffix` such as `v0.1.1-arbourd.1`.
 - `release_notes` is the PR body link and contains `#{version}`; for `github` it defaults to the GitHub release.
 - `platforms` maps each supported suffix to its asset name (`#{version}` allowed; go.dev filenames for
   `go`). Unlisted platforms are unsupported. Order: `darwin-arm64`, `darwin-amd64`, `linux-amd64`,

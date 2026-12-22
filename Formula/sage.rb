@@ -24,6 +24,8 @@ class Sage < Formula
     sha256 "abe2b45cc53f231112625f3ef30906fba03281bda6a14eed831430dfccaa15c4"
   end
 
+  conflicts_with "sage-fork"
+
   def install
     bin.install "sage"
     generate_completions_from_executable(bin/"sage", "completion")

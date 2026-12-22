@@ -265,6 +265,45 @@ sage:
 
   desc: Install your AI agent skills, sub-agents, tasks, memories, and commands once
   homepage: https://github.com/spf13/sage
+  conflicts: [sage-fork]
+  platforms:
+    darwin-arm64: sage_#{version}_darwin_arm64.tar.gz
+    darwin-amd64: sage_#{version}_darwin_amd64.tar.gz
+    linux-amd64: sage_#{version}_linux_amd64.tar.gz
+    linux-arm64: sage_#{version}_linux_arm64.tar.gz
+
+  install:
+    - bin.install "sage"
+    - generate_completions_from_executable(bin/"sage", "completion")
+
+  test: |-
+    skill = testpath/"demo/SKILL.md"
+    skill.dirname.mkpath
+    skill.write <<~MARKDOWN
+      ---
+      name: demo
+      description: Test skill
+      ---
+      # Demo
+    MARKDOWN
+
+    agents = testpath/"agents"
+    system bin/"sage", "--agents-dir", agents, "add", skill.dirname
+    assert_equal skill.read, (agents/"skills/demo/SKILL.md").read
+    assert_match(/^  demo\s/, shell_output("#{bin}/sage --agents-dir \"#{agents}\" list"))
+
+sage-fork:
+  source: github
+  repo: arbourd/sage
+  version_suffix: true
+
+  desc: Install your AI agent skills, sub-agents, tasks, memories, and commands once
+  homepage: https://github.com/arbourd/sage
+  deprecate:
+    date: "2026-12-21"
+    because: is a temporary fork of sage
+    replacement: sage
+  conflicts: [sage]
   platforms:
     darwin-arm64: sage_#{version}_darwin_arm64.tar.gz
     darwin-amd64: sage_#{version}_darwin_amd64.tar.gz
