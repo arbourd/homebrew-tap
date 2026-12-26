@@ -2,26 +2,26 @@
 class ClaudeAgentAcp < Formula
   desc "ACP adapter for the Claude Agent SDK"
   homepage "https://github.com/agentclientprotocol/claude-agent-acp"
-  version "0.119.2"
+  version "0.120.1"
 
   if OS.mac? && Hardware::CPU.arm?
     url "https://github.com/agentclientprotocol/claude-agent-acp/releases/download/v#{version}/claude-agent-acp-darwin-arm64.zip"
-    sha256 "0a17566de066e66845f328516ac9aa0bb9831c9abc3232efdf8762359d4ef294"
+    sha256 "5321eed994dba4b8cdf382fd7f81440de799751b8db9a5229a03e4850a299aa8"
   end
 
   if OS.mac? && Hardware::CPU.intel?
     url "https://github.com/agentclientprotocol/claude-agent-acp/releases/download/v#{version}/claude-agent-acp-darwin-x64.zip"
-    sha256 "f6fe77f61ccb7c2e723fcd554c1c244cdce3332d2817c32ccbc7a6eb61d52021"
+    sha256 "f800e0484c9b55f1acd3dc3e1008c88289aca5eb11fe1e0bace77c0757edaebd"
   end
 
   if OS.linux? && Hardware::CPU.intel?
     url "https://github.com/agentclientprotocol/claude-agent-acp/releases/download/v#{version}/claude-agent-acp-linux-x64.tar.gz"
-    sha256 "ab2a823c1f5d6c724b2fdea075ee8c7998f4a0507357d574c94f01cd71d36979"
+    sha256 "2822464cf5d98510b2e46c8dee2586e0947236dc78f5e28d3cd47ea698a2327f"
   end
 
   if OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
     url "https://github.com/agentclientprotocol/claude-agent-acp/releases/download/v#{version}/claude-agent-acp-linux-arm64.tar.gz"
-    sha256 "aabd21e155e23adcc9ee79eb832ea5da3f7a5abf163638472b762c7c2a47cf64"
+    sha256 "f6df703241e91656c9283fe3acfed5fcbd9137d419cf3e939e3f500356915972"
   end
 
   def install
