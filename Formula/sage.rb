@@ -2,26 +2,26 @@
 class Sage < Formula
   desc "Install your AI agent skills, sub-agents, tasks, memories, and commands once"
   homepage "https://github.com/spf13/sage"
-  version "0.1.1"
+  version "0.1.3"
 
   if OS.mac? && Hardware::CPU.arm?
     url "https://github.com/spf13/sage/releases/download/v#{version}/sage_#{version}_darwin_arm64.tar.gz"
-    sha256 "56a7e0f43b7c68693550a0b9ce112aaab43051d6e1708191365c41bd606cfd59"
+    sha256 "80eb2c757431195e4793fe596a03240ba18c0ecf9f18a3e48f9595fd433c2ee1"
   end
 
   if OS.mac? && Hardware::CPU.intel?
     url "https://github.com/spf13/sage/releases/download/v#{version}/sage_#{version}_darwin_amd64.tar.gz"
-    sha256 "20facf773340df552a0297c3a1eb2f65dcdb1bad7bb0f27c36436516774ce500"
+    sha256 "110b1fe798dca906b5b6dde6d315e50068509221206cffe113a8d76c51d95b32"
   end
 
   if OS.linux? && Hardware::CPU.intel?
     url "https://github.com/spf13/sage/releases/download/v#{version}/sage_#{version}_linux_amd64.tar.gz"
-    sha256 "777a47c39012c8faa18449ccf7f9537ccc82116fae42f683e6a209ce4d9bc506"
+    sha256 "edfe9d9379ded4cfd153448054ddf2dfd34a4924522c8682a72bb1d246607802"
   end
 
   if OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
     url "https://github.com/spf13/sage/releases/download/v#{version}/sage_#{version}_linux_arm64.tar.gz"
-    sha256 "abe2b45cc53f231112625f3ef30906fba03281bda6a14eed831430dfccaa15c4"
+    sha256 "b5b2b173cb629d3bd0de0f6c9a58e3cb9c5289d48a1ad82b127a613afcbeac1e"
   end
 
   conflicts_with "sage-fork"
