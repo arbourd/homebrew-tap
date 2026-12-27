@@ -2,28 +2,28 @@
 class SageFork < Formula
   desc "Install your AI agent skills, sub-agents, tasks, memories, and commands once"
   homepage "https://github.com/arbourd/sage"
-  version "0.1.1-arbourd.1"
+  version "0.1.3-arbourd.1"
 
   deprecate! date: "2026-12-21", because: "is a temporary fork of sage", replacement_formula: "sage"
 
   if OS.mac? && Hardware::CPU.arm?
     url "https://github.com/arbourd/sage/releases/download/v#{version}/sage_#{version}_darwin_arm64.tar.gz"
-    sha256 "6c65003c6fe104a87d6e775a7b0068581cfdeea6a4601bc9e648e40c15968ddd"
+    sha256 "fabab845ac2a2427a073c2b52d22d7523296194a154be245ee295f01cf8a02c7"
   end
 
   if OS.mac? && Hardware::CPU.intel?
     url "https://github.com/arbourd/sage/releases/download/v#{version}/sage_#{version}_darwin_amd64.tar.gz"
-    sha256 "876ea34f84cd81a0470ef1ee35c2c1052876518104dcffbeb0fefcd30dcbe780"
+    sha256 "13f09c27b4f40b894d4af871c4e02d31eedff3ad21d66a08f81ecc2502daf203"
   end
 
   if OS.linux? && Hardware::CPU.intel?
     url "https://github.com/arbourd/sage/releases/download/v#{version}/sage_#{version}_linux_amd64.tar.gz"
-    sha256 "52d2d8547c29a72bfa611a4b89cc7838ae1e23be325e773a544dee28064ff562"
+    sha256 "f486b0b660edbfcd9f37c36bbe4fdab07b5dca5090cea9676e7f02a147b73cd7"
   end
 
   if OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
     url "https://github.com/arbourd/sage/releases/download/v#{version}/sage_#{version}_linux_arm64.tar.gz"
-    sha256 "296a74ee01f82a11eafa228c5b75241bff7ba73c96962f333b1fa9e396043cf8"
+    sha256 "0906c8a176c92b5990fd50db1553d0d79e3ae9c60d2b4f00044dcd5a9a03c2ab"
   end
 
   conflicts_with "sage"
